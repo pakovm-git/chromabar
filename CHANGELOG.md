@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.1 — 2026-12-28
+
+### Fixed
+
+- Declare GNOME Shell 48 support in the extension metadata, alongside 49, 50 and 51, following the maintainer's testing on all four versions.
+- Update the compatibility documentation. Runtime behavior is unchanged from 2.1.0.
+
 ## 2.1.0 — 2026-12-28
 
 ### Added

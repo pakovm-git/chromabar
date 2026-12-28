@@ -13,9 +13,9 @@ turns solid to blend with it, while a subtle separator keeps the top bar distinc
 <img width="498" height="354" alt="Grabación de pantalla desde 2026-12-27 18-32-39" src="https://github.com/user-attachments/assets/d880672d-5b94-434a-b29e-46ef34d97187" />
 
 
-For **GNOME 49–51 on Wayland**. No appearance settings—just enable it.
+For **GNOME 48–51 on Wayland**. No appearance settings—just enable it.
 
-Stable release: **2.1.0**. Versions follow [Semantic Versioning](https://semver.org/).
+Stable release: **2.1.1**. Versions follow [Semantic Versioning](https://semver.org/).
 See [the changelog](CHANGELOG.md) for what changed.
 
 ## How it behaves
@@ -85,7 +85,8 @@ background is painted below the panel so a color change with the same text
 contrast leaves panel controls and their active fades alone.
 
 Live/video wallpaper tracking is outside this extension's scope. Native runtime
-checks have been run on GNOME 51; GNOME 49/50 have not been runtime-tested.
+checks have been run on GNOME 51. The maintainer has also tested GNOME 48,
+49, 50 and 51.
 
 ## Build and check
 
