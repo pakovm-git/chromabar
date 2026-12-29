@@ -7,7 +7,7 @@ import {sampleScreenColor} from './pixels.js';
 
 // Run in a disposable GNOME session with animations enabled.
 export async function run(Main) {
-    const extension = Main.extensionManager.lookup('chromabar@pakovm-git').stateObj;
+    const extension = Main.extensionManager.lookup('chromabar-blur-fade-test@pakovm-git').stateObj;
     const delay = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
         resolve();
         return GLib.SOURCE_REMOVE;
@@ -111,10 +111,10 @@ export async function run(Main) {
         Main.overview.show();
         await delay(400);
         if (text.get_transition('color') || color() !== label.get_theme_node().get_foreground_color().to_string())
-            throw new Error('Overview must use its theme foreground without an old text animation');
+            throw new Error('Overview must use the Shell theme foreground after text animation');
         Main.overview.hide();
         await delay(700);
-        checks.push('Overview cancels text fade and restores theme color');
+        checks.push('Overview respects the Shell theme foreground');
 
         settings.set_boolean('enable-animations', false);
         await delay(100);
@@ -151,7 +151,7 @@ export async function run(Main) {
             throw new Error('Disabling must cancel text fades and restore the theme foreground');
         if (probe.clutter_text.get_color().to_string() !== originalColor)
             throw new Error('Disabling during a fade must restore the original raw text color');
-        if (Main.panel.has_style_class_name('chromabar') || extension._backgroundActor || extension._backgroundGroup || extension._updateTimeout || extension._textFades.size ||
+        if (Main.panel.has_style_class_name('chromabar-blur-fade-test') || extension._backgroundActor || extension._backgroundGroup || extension._updateTimeout || extension._textFades.size ||
             extension._windows.size || extension._captureActor || extension._sampling)
             throw new Error('Disabling must remove its panel styles, timeout and tracked resources');
         checks.push('Disable cancels text fade and restores theme color');

@@ -2,7 +2,7 @@
 
 ## General Instructions
 
-- We're targeting GNOME 49 and later
+- We're targeting GNOME 48 and later
 - We're targeting Wayland only
 
 ## References

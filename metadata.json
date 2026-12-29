@@ -1,8 +1,8 @@
 {
-  "name": "Chromabar",
-  "description": "Chromabar: Opinionated style for GNOME’s top bar.\n\nDraws its colors from its surroundings and fades into transparency, giving your desktop a sense of more vertical space. When a window is maximized, the panel turns solid to blend with it, while a subtle separator keeps the top bar distinct.",
-  "uuid": "chromabar@pakovm-git",
-  "version-name": "2.1.1",
+  "name": "Chromabar Fade Blur Test",
+  "description": "Fixed radius 8 blur fading smoothly from full strength at the top to clear at the bottom. Experimental comparison build; enable only one Chromabar variant at a time.",
+  "uuid": "chromabar-blur-fade-test@pakovm-git",
+  "version-name": "2.1.1-blur-fade.6",
   "shell-version": [
     "48",
     "49",

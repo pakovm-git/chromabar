@@ -4,7 +4,7 @@ import St from 'gi://St';
 
 // Run in a disposable GNOME session with private settings.
 export async function run(Main) {
-    const extension = Main.extensionManager.lookup('chromabar@pakovm-git').stateObj;
+    const extension = Main.extensionManager.lookup('chromabar-blur-fade-test@pakovm-git').stateObj;
     const settings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     const saved = settings.get_user_value('color-scheme');
     const delay = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {

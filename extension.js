@@ -14,8 +14,9 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {chooseColor, panelStyle, topmostMaximized} from './policy.js';
+import {createBlurActor} from './blur.js';
 
-const CaptureEffect = GObject.registerClass(class ChromabarStableCaptureEffect extends Clutter.OffscreenEffect {
+const CaptureEffect = GObject.registerClass(class ChromabarFadeBlurTestCaptureEffect extends Clutter.OffscreenEffect {
     vfunc_paint_target(node) {
         // Keep the offscreen render in the paint tree without showing it on the desktop.
         const pipeline = this.get_pipeline();
@@ -26,7 +27,7 @@ const CaptureEffect = GObject.registerClass(class ChromabarStableCaptureEffect e
     }
 });
 
-export default class Chromabar extends Extension {
+export default class ChromabarFadeBlurTest extends Extension {
     enable() {
         this._revision = (this._revision ?? 0) + 1;
         this._updateTimeout = 0;
@@ -36,10 +37,9 @@ export default class Chromabar extends Extension {
         this._sourceWindow = null;
         this._captureActor = null;
         this._color = null;
-        this._wallpaperSamples = [];
         this._windows = new Set();
         this._textFades = new Set();
-        this._background = this._foreground = this._savedForeground = null;
+        this._background = this._foreground = null;
         this._createBackground();
         this._windowColors = new WeakMap();
         this._backgroundColor = null;
@@ -75,20 +75,15 @@ export default class Chromabar extends Extension {
         Main.overview.connectObject(
             'showing', () => {
                 this._stopTextFades();
-                this._savedForeground = this._foreground;
                 this._setForeground(null);
+                this._queueUpdate();
                 this._backgroundActor.ease({opacity: 0, duration: 260,
                     mode: Clutter.AnimationMode.EASE_OUT_QUAD});
             },
-            'hiding', () => {
-                this._backgroundActor.ease({opacity: 255, duration: 260,
-                    mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-            },
-            'hidden', () => {
-                this._setForeground(this._savedForeground);
-                this._queueUpdate();
-            }, this);
-        Main.panel.add_style_class_name('chromabar');
+            'hiding', () => this._backgroundActor.ease({opacity: 255, duration: 260,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD}),
+            'hidden', () => this._queueUpdate(), this);
+        Main.panel.add_style_class_name('chromabar-blur-fade-test');
         for (const actor of global.get_window_actors()) {
             this._watchWindow(actor.meta_window);
             this._watchActor(actor);
@@ -115,12 +110,11 @@ export default class Chromabar extends Extension {
             object.disconnectObject(this);
         this._setForeground(null);
         this._backgroundGroup.destroy();
-        this._backgroundGroup = this._backgroundActor = null;
-        Main.panel.remove_style_class_name('chromabar');
-        this._background = this._savedForeground = this._color = null;
+        this._backgroundGroup = this._backgroundActor = this._blurActor = null;
+        Main.panel.remove_style_class_name('chromabar-blur-fade-test');
+        this._background = this._color = null;
         this._windowColors = this._backgroundColor = null;
         this._resizeActor = null;
-        this._wallpaperSamples = [];
     }
 
     _watchWindow(window) {
@@ -156,6 +150,7 @@ export default class Chromabar extends Extension {
     }
 
     _maximizedWindow() {
+        if (Main.overview.visible) return null;
         const workspace = global.workspace_manager.get_active_workspace();
         const windows = global.display.sort_windows_by_stacking(workspace.list_windows())
             .filter(window => window.get_window_type() === Meta.WindowType.NORMAL);
@@ -168,12 +163,13 @@ export default class Chromabar extends Extension {
             this._captureActor?.destroy();
             this._captureActor = null;
             const window = this._maximizedWindow();
+            this._blurActor.visible = !window;
             if (window !== this._sourceWindow) {
                 this._sourceWindow = window;
                 // Reuse the last known color immediately, then verify it after the effect.
                 const cached = window ? this._windowColors.get(window) : this._backgroundColor;
                 this._color = cached ?? this._color;
-                if (this._color) this._applyStyle(panelStyle(this._color, Boolean(window), this._wallpaperSamples));
+                if (this._color) this._applyStyle(panelStyle(this._color, Boolean(window)));
             }
         }
         if (this._sampling) {
@@ -237,23 +233,17 @@ export default class Chromabar extends Extension {
         background.content.set({background: source.content.background, brightness: source.content.brightness,
             vignette: source.content.vignette, vignette_sharpness: source.content.vignette_sharpness});
         background.set_size(monitor.width, monitor.height);
-        return this._sampleActor(background, [0.25, 0.75].map(fraction =>
-            Math.floor(monitor.width * fraction)), Main.panel.height + 3, true);
+        return this._sampleActor(background, [], 0, true);
     }
 
-    async _sampleWallpaper(texture, scale, xs, y) {
+    async _sampleWallpaper(texture, scale) {
         const monitor = Main.layoutManager.primaryMonitor;
         const stream = Gio.MemoryOutputStream.new_resizable();
         try {
             const strip = await Shell.Screenshot.composite_to_stream(texture, 2 * scale, 2 * scale,
                 monitor.width * scale, Math.min(monitor.height, Main.panel.height + 8) * scale,
                 1, null, 0, 0, 1, stream);
-            const pixels = strip.get_pixels();
-            const colors = xs.map(x => {
-                const offset = y * scale * strip.rowstride + x * scale * strip.n_channels;
-                return {r: pixels[offset], g: pixels[offset + 1], b: pixels[offset + 2]};
-            });
-            // Average small regions so fine detail cannot dominate the wallpaper decision.
+            // Downsample the top strip before averaging its color.
             const grid = strip.scale_simple(48, 4, GdkPixbuf.InterpType.BILINEAR);
             const averaged = grid.get_pixels();
             const samples = [];
@@ -263,7 +253,8 @@ export default class Chromabar extends Extension {
                     samples.push({r: averaged[offset], g: averaged[offset + 1], b: averaged[offset + 2]});
                 }
             }
-            return {colors, samples};
+            return Object.fromEntries(['r', 'g', 'b'].map(key =>
+                [key, samples.reduce((sum, color) => sum + color[key], 0) / samples.length]));
         } finally {
             stream.close(null);
         }
@@ -296,7 +287,7 @@ export default class Chromabar extends Extension {
             if (!texture) return null;
             const scale = Math.ceil(actor.get_resource_scale());
             // Clutter's offscreen target adds two logical pixels before the content.
-            if (sampleWallpaper) return await this._sampleWallpaper(texture, scale, xs, y);
+            if (sampleWallpaper) return await this._sampleWallpaper(texture, scale);
             return await Promise.all(xs.map(x => this._sampleColor(
                 (x + 2) * scale, (y + 2) * scale, texture)));
         } finally {
@@ -306,7 +297,7 @@ export default class Chromabar extends Extension {
     }
 
     async _update() {
-        if (Main.layoutManager.primaryIndex < 0 || Main.overview.visible) return;
+        if (Main.layoutManager.primaryIndex < 0) return;
         // Workspace-transition styling is a separate experiment.
         if (Main.wm._switchInProgress) {
             this._queueUpdate();
@@ -324,13 +315,11 @@ export default class Chromabar extends Extension {
         this._resizeActor = null;
         const result = await (window ? this._sampleWindow(window) : this._sampleBackground());
         if (!result || revision !== this._revision) return;
-        const colors = window ? result : result.colors;
-        if (!window) this._wallpaperSamples = result.samples;
-        const color = chooseColor(...colors);
+        const color = window ? chooseColor(...result) : result;
         if (window) this._windowColors.set(window, color);
         else this._backgroundColor = color;
         this._color = color;
-        this._applyStyle(panelStyle(color, Boolean(window), this._wallpaperSamples));
+        this._applyStyle(panelStyle(color, Boolean(window)));
     }
 
     *_panelLabels(actor = Main.panel) {
@@ -347,17 +336,24 @@ export default class Chromabar extends Extension {
         // row. The panel's own allocator only positions its three status boxes.
         const panel = Main.panel;
         const group = new Meta.BackgroundGroup({
-            name: 'chromabar-background-group', width: 0, height: 0, reactive: false,
+            name: 'chromabar-blur-fade-test-background-group', width: 0, height: 0, reactive: false,
         });
-        const layer = new St.Widget({name: 'chromabar-background', reactive: false, visible: false});
+        // Keep live backdrop blur separate from the tint's Overview opacity fade.
+        const blur = createBlurActor();
+        const layer = new St.Widget({name: 'chromabar-blur-fade-test-background', reactive: false,
+            visible: false, opacity: Main.overview.visible ? 0 : 255});
+        group.add_child(blur);
         group.add_child(layer);
         panel.get_parent().insert_child_below(group, panel);
         this._backgroundGroup = group;
         this._backgroundActor = layer;
+        this._blurActor = blur;
 
         const sync = () => {
             layer.set_size(panel.width, panel.height);
             layer.set_position(panel.x - group.x, panel.y - group.y);
+            blur.set_size(panel.width, panel.height);
+            blur.set_position(layer.x, layer.y);
         };
         panel.connectObject('notify::allocation', sync, group);
         group.connect('notify::allocation', sync);
@@ -382,7 +378,7 @@ export default class Chromabar extends Extension {
     }
 
     _applyStyle({background, foreground}) {
-        if (Main.overview.visible) return;
+        if (Main.overview.visible) foreground = null;
         if (this._foreground === foreground) {
             if (background === this._background) return;
             this._setBackground(background);

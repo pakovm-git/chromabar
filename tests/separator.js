@@ -4,7 +4,7 @@ import {panelStyle} from '../policy.js';
 
 // Run in a disposable GNOME session; repeat at the desired monitor scales.
 export async function run(Main) {
-    const extension = Main.extensionManager.lookup('chromabar@pakovm-git').stateObj;
+    const extension = Main.extensionManager.lookup('chromabar-blur-fade-test@pakovm-git').stateObj;
     const delay = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
         resolve();
         return GLib.SOURCE_REMOVE;

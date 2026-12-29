@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Fade Blur experiment
+
+- Add a separately identified Fade Blur Test extension with native live blur and a vertical fade mask.
+- Use 60% neutral gray or black plus 30% average wallpaper color for every desktop wallpaper; Overview shows only blur and uses the Shell theme foreground.
+- Prevent window-shadow ghosting by recapturing only after a complete panel redraw, without continuous idle repainting.
+- Declare GNOME 48–51 support. The maintainer verified GNOME 48; automated native regression checks ran on GNOME 51.2 Wayland.
+
 ## 2.1.1 — 2026-12-28
 
 ### Fixed

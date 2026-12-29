@@ -1,25 +1,25 @@
-#panel.chromabar-dark * {
+#panel.chromabar-blur-fade-test-dark * {
     color: rgba(0, 0, 0, 0.9);
     transition-duration: 0ms;
 }
 
-#panel.chromabar-light * {
+#panel.chromabar-blur-fade-test-light * {
     color: rgba(255, 255, 255, 0.9);
     transition-duration: 0ms;
 }
 
-#panel.chromabar-dark .workspace-dot {
+#panel.chromabar-blur-fade-test-dark .workspace-dot {
     background-color: rgba(0, 0, 0, 0.9);
     transition-duration: 260ms;
 }
 
-#panel.chromabar-light .workspace-dot {
+#panel.chromabar-blur-fade-test-light .workspace-dot {
     background-color: rgba(255, 255, 255, 0.9);
     transition-duration: 260ms;
 }
 
-#panel.chromabar,
-#panel.chromabar:overview {
+#panel.chromabar-blur-fade-test,
+#panel.chromabar-blur-fade-test:overview {
     border: none;
     box-shadow: none;
     background-color: transparent;

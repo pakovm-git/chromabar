@@ -4,7 +4,7 @@ import GLib from 'gi://GLib';
 // animations enabled. This counts work, not frame times. Use the same module
 // with the unmodified extension to obtain a baseline.
 export async function run(Main) {
-    const extension = Main.extensionManager.lookup('chromabar@pakovm-git').stateObj;
+    const extension = Main.extensionManager.lookup('chromabar-blur-fade-test@pakovm-git').stateObj;
     const actor = global.get_window_actors().find(a => a.meta_window.title === 'Chromabar dark');
     if (!actor) throw new Error('Open tests/windows.js first');
     if (!Main.wm._resizing?.has) throw new Error('Cannot observe resize effects on this Shell');

@@ -4,7 +4,7 @@ import {chooseColor} from '../policy.js';
 import {sampleScreenColor} from './pixels.js';
 
 export async function run(Main) {
-    const extension = Main.extensionManager.lookup('chromabar@pakovm-git').stateObj;
+    const extension = Main.extensionManager.lookup('chromabar-blur-fade-test@pakovm-git').stateObj;
     const windows = global.get_window_actors().map(actor => actor.meta_window);
     const dark = windows.find(window => window.get_title() === 'Chromabar dark');
     const light = windows.find(window => window.get_title() === 'Chromabar light');
