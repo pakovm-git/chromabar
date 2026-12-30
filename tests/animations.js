@@ -1,6 +1,5 @@
 import GLib from 'gi://GLib';
-import {chooseColor, panelStyle} from '../policy.js';
-import {sampleScreenColor} from './pixels.js';
+import {panelStyle} from '../policy.js';
 
 // Run in a disposable two-monitor GNOME session with animations enabled.
 export async function run(Main) {
@@ -13,25 +12,19 @@ export async function run(Main) {
         resolve();
         return GLib.SOURCE_REMOVE;
     }));
-    const screenColor = async () => {
-        const monitor = Main.layoutManager.primaryMonitor;
-        const colors = await Promise.all([0.25, 0.75].map(fraction =>
-            sampleScreenColor(monitor.x + Math.floor(monitor.width * fraction),
-                monitor.y + Main.panel.height + 3)));
-        return chooseColor(...colors);
-    };
+    const screenColor = () => extension._sampleBackground();
     let wallpaper;
     const checkColor = async (label, maximized) => {
         const expected = panelStyle(maximized ? {r: 20, g: 40, b: 60} : wallpaper,
-            maximized, extension._wallpaperSamples);
+            maximized);
         if (extension._background !== expected.background || extension._foreground !== expected.foreground)
             throw new Error(`${label}: got ${JSON.stringify(extension._color)}, expected ${JSON.stringify(maximized ? {r: 20, g: 40, b: 60} : wallpaper)}`);
         const node = extension._backgroundActor.get_theme_node();
         if (maximized && node.get_background_color().alpha !== 255)
             throw new Error(`${label}: GNOME renders the solid panel transparent`);
         const [, start, end] = node.get_background_gradient();
-        if (!maximized && (start.alpha !== 255 || end.alpha !== 0))
-            throw new Error(`${label}: GNOME must render an opaque-to-transparent gradient`);
+        if (!maximized && (Math.abs(start.alpha - 76.5) > 0.5 || end.alpha !== 0))
+            throw new Error(`${label}: GNOME must render an 30%-to-transparent gradient`);
         return label;
     };
     const workspace = dark.get_workspace();

@@ -16,12 +16,11 @@ clean:
 
 install:
 	mkdir -p $(INSTALL_DIR)
-	cp -f extension.js policy.js stylesheet.css metadata.json COPYING AUTHORS.md $(INSTALL_DIR)
-	rm -f $(INSTALL_DIR)/prefs.js $(INSTALL_DIR)/schemas/org.gnome.shell.extensions.chromabar.gschema.xml $(INSTALL_DIR)/schemas/gschemas.compiled
+	cp -f extension.js blur.js seamlessOverview.js policy.js stylesheet.css metadata.json COPYING COPYING.seamless-overview AUTHORS.md $(INSTALL_DIR)
 
 pack:
 	$(MAKE) check clean
-	gnome-extensions pack --extra-source=policy.js --extra-source=COPYING --extra-source=AUTHORS.md
+	gnome-extensions pack --extra-source=seamlessOverview.js --extra-source=COPYING.seamless-overview --extra-source=blur.js --extra-source=policy.js --extra-source=COPYING --extra-source=AUTHORS.md
 
 run:
 	dbus-run-session gnome-shell --devkit --wayland

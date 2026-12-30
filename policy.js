@@ -1,8 +1,11 @@
 export function topmostMaximized(windows, workspace, monitor) {
-    return [...windows].reverse().find(window =>
-        window.maximized_horizontally && window.maximized_vertically &&
+    return [...windows].reverse().find(window => isMaximized(window, workspace, monitor)) ?? null;
+}
+
+export function isMaximized(window, workspace, monitor) {
+    return window.maximized_horizontally && window.maximized_vertically &&
         !window.minimized && !window.fullscreen &&
-        window.located_on_workspace(workspace) && window.get_monitor() === monitor) ?? null;
+        window.located_on_workspace(workspace) && window.get_monitor() === monitor;
 }
 
 export function chooseColor(first, second) {
@@ -14,34 +17,20 @@ function isLight(color) {
     return 0.299 * color.r + 0.587 * color.g + 0.114 * color.b > 128;
 }
 
-export function wallpaperTint(samples) {
-    if (!samples.length) return null;
-    const average = Object.fromEntries(['r', 'g', 'b'].map(key =>
-        [key, samples.reduce((sum, color) => sum + color[key], 0) / samples.length]));
-    // shortcut: conservative RGB spread, recalibrate with more wallpaper examples before release.
-    const varied = samples.filter(color => ['r', 'g', 'b'].reduce((sum, key) =>
-        sum + (color[key] - average[key]) ** 2, 0) > 90 ** 2).length;
-    if (varied < samples.length / 3) return null;
-    const base = isLight(average) ? 240 : 0;
-    return Object.fromEntries(Object.entries(average).map(([key, value]) =>
-        [key, Math.round(base * 0.8 + value * 0.2)]));
-}
-
-export function panelStyle(color, maximized = false, wallpaperSamples = []) {
-    const tinted = maximized ? null : wallpaperTint(wallpaperSamples);
-    const source = tinted ?? color;
-    const darkText = isLight(source);
+export function panelStyle(color, maximized = false) {
+    const base = isLight(color) ? 240 : 0;
+    const adjusted = maximized ? color : Object.fromEntries(Object.entries(color).map(([key, value]) =>
+        [key, Math.round(base * 0.6 + value * 0.3)]));
+    const darkText = isLight(adjusted);
     const foreground = darkText ? 'chromabar-dark' : 'chromabar-light';
     const separator = `rgb(${[color.r, color.g, color.b].map(value =>
         Math.round(value * 0.95 + (darkText ? 0 : 255) * 0.05)).join(', ')})`;
-    const adjusted = maximized || tinted ? source : Object.fromEntries(Object.entries(color).map(([key, value]) =>
-        [key, Math.round(value * 0.95 + (darkText ? 255 : 0) * 0.05)]));
     const {r, g, b} = adjusted;
     const bg = `rgb(${r}, ${g}, ${b})`;
     const background = `
     background-color: ${maximized ? bg : 'transparent'};
     background-gradient-direction: ${maximized ? 'none' : 'vertical'};
-    background-gradient-start: ${bg};
+    background-gradient-start: ${maximized ? bg : `rgba(${r}, ${g}, ${b}, 0.3)`};
     background-gradient-end: rgba(${r}, ${g}, ${b}, 0);
     transition-duration: 260ms;
     box-shadow: ${maximized ? `inset 0 -0.5px 0 0 ${separator}` : 'none'};

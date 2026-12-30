@@ -1,8 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {chooseColor, panelStyle} from '../policy.js';
-import {sampleScreenColor} from './pixels.js';
+import {panelStyle} from '../policy.js';
 
 // Run with tests/windows.js in a disposable GNOME Wayland session.
 export async function run(Main) {
@@ -18,7 +17,7 @@ export async function run(Main) {
     }));
     const recolor = color => actions.activate_action('dark', new GLib.Variant('s', color));
     const expect = (color, label, maximized = true) => {
-        const expected = panelStyle(color, maximized, extension._wallpaperSamples);
+        const expected = panelStyle(color, maximized);
         if (extension._background !== expected.background || extension._foreground !== expected.foreground)
             throw new Error(`${label}: got ${JSON.stringify(extension._color)}, expected ${JSON.stringify(color)}`);
         checks.push(label);
@@ -93,16 +92,14 @@ export async function run(Main) {
         dark.minimize();
         light.minimize();
         await delay(700);
-        const wallpaper = chooseColor(...await Promise.all([0.25, 0.75].map(fraction =>
-            sampleScreenColor(monitor.x + Math.floor(monitor.width * fraction),
-                monitor.y + Main.panel.height + 3))));
+        const wallpaper = await extension._sampleBackground();
         expect(wallpaper, 'Offscreen wallpaper matches the unobstructed desktop', false);
-        const wallpaperSamples = JSON.stringify(extension._wallpaperSamples);
+        const wallpaperAverage = JSON.stringify(extension._backgroundColor);
         light.unminimize();
         light.activate(global.get_current_time());
         await delay(700);
         expect(wallpaper, 'Floating window cannot contaminate wallpaper matching', false);
-        if (JSON.stringify(extension._wallpaperSamples) !== wallpaperSamples)
+        if (JSON.stringify(extension._backgroundColor) !== wallpaperAverage)
             throw new Error('Floating windows must not contaminate the wallpaper analysis grid');
         checks.push('Floating window cannot contaminate top-strip analysis');
         return checks;

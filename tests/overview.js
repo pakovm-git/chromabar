@@ -41,18 +41,30 @@ export async function run(Main) {
             await delay(700);
             extension.enable();
             await delay(700);
+            const background = extension._background;
+            const desktopForeground = extension._foreground;
             Main.overview.show();
             await delay(700);
             for (const [index, [kind, actual]] of colors().entries()) {
                 if (actual !== expected[index][1])
                     throw new Error(`${name} Overview ${kind}: expected theme color ${expected[index][1]}, got ${actual}`);
             }
+            if (extension._foreground !== null || extension._background !== background || label.clutter_text.get_transition('color'))
+                throw new Error('Overview must release the foreground override without changing the wallpaper tint');
             if (extension._backgroundActor.get_paint_opacity() !== 0 ||
                 Main.panel.get_theme_node().get_background_color().alpha !== 0)
-                throw new Error('Overview panel must stay transparent');
-            checks.push(`${name} Overview foreground and transparency`);
+                throw new Error('Overview must show blur without a color tint');
+            extension.disable();
+            extension.enable();
+            await delay(700);
+            if (extension._foreground !== null || extension._background !== background ||
+                colors().some(([, actual], index) => actual !== expected[index][1]))
+                throw new Error('Enabling inside Overview must use the Shell theme foreground');
+            checks.push(`${name} Shell theme text, icons and workspace dots; Overview tint hidden`);
             Main.overview.hide();
             await delay(700);
+            if (extension._foreground !== desktopForeground)
+                throw new Error('Leaving Overview must restore the desktop foreground');
         }
         return checks;
     } finally {

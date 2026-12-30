@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Add native live backdrop blur with a vertical fade mask, retaining blur without
+  color tint in Overview and following the Shell theme foreground.
+- Use 60% neutral gray or black plus 30% average wallpaper color for every
+  wallpaper, with a 30%-to-clear color gradient and no busy-wallpaper detector.
+- Integrate Overview Seamless Zoom by jguece, preserving its GPL-2.0-or-later
+  attribution and distributing the combined work under GPLv3.
+- Give every maximized window a square, color-matched bar that follows its preview,
+  shrinks to zero height in Overview, and grows back when a window is selected.
+- Preserve the thin inset separator, correct color restoration across workspaces,
+  gesture reversals and reduced-motion behavior.
+- Prepare window colors before touchpad entry and synchronize the handoff with
+  the first painted Overview scene, using a window-aligned first-paint cover.
+- Prevent window-shadow blur feedback by recapturing only after a complete panel
+  redraw, without continuous idle repainting.
+
 ## 2.1.1 — 2026-12-28
 
 ### Fixed

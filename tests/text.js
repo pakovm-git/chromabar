@@ -111,10 +111,10 @@ export async function run(Main) {
         Main.overview.show();
         await delay(400);
         if (text.get_transition('color') || color() !== label.get_theme_node().get_foreground_color().to_string())
-            throw new Error('Overview must use its theme foreground without an old text animation');
+            throw new Error('Overview must use the Shell theme foreground after text animation');
         Main.overview.hide();
         await delay(700);
-        checks.push('Overview cancels text fade and restores theme color');
+        checks.push('Overview respects the Shell theme foreground');
 
         settings.set_boolean('enable-animations', false);
         await delay(100);
