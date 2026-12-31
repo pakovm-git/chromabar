@@ -1,25 +1,37 @@
-#panel.chromabar-dark * {
+/* Keep panel buttons and symbolic icons in sync even when another extension
+ * styles the buttons separately for transparency or hover. */
+#panel.chromabar.chromabar-dark,
+#panel.chromabar.chromabar-dark *,
+#panel.chromabar.chromabar-dark .panel-button,
+#panel.chromabar.chromabar-dark:hover .panel-button {
     color: rgba(0, 0, 0, 0.9);
     transition-duration: 0ms;
 }
 
-#panel.chromabar-light * {
+#panel.chromabar.chromabar-light,
+#panel.chromabar.chromabar-light *,
+#panel.chromabar.chromabar-light .panel-button,
+#panel.chromabar.chromabar-light:hover .panel-button {
     color: rgba(255, 255, 255, 0.9);
     transition-duration: 0ms;
 }
 
-#panel.chromabar-dark .workspace-dot {
+#panel.chromabar.chromabar-dark .workspace-dot,
+#panel.chromabar.chromabar-dark:hover .workspace-dot {
     background-color: rgba(0, 0, 0, 0.9);
     transition-duration: 260ms;
 }
 
-#panel.chromabar-light .workspace-dot {
+#panel.chromabar.chromabar-light .workspace-dot,
+#panel.chromabar.chromabar-light:hover .workspace-dot {
     background-color: rgba(255, 255, 255, 0.9);
     transition-duration: 260ms;
 }
 
+/* Compact Top Bar can otherwise tint the sampled background behind the panel. */
 #panel.chromabar,
-#panel.chromabar:overview {
+#panel.chromabar:overview,
+#panel.chromabar.transparent-top-bar--transparent {
     border: none;
     box-shadow: none;
     background-color: transparent;
